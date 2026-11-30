@@ -4,6 +4,34 @@ Open Authoring and select a scene and shot. Existing capture, update, playback a
 whole-project export controls remain available. Authored scene content, source
 links, assets and contributor credit are preserved.
 
+## Keep separate projects
+
+In **Authoring → Project**, use **New Project** to start an empty project, or
+choose one from the project selector. **Rename** changes the name in the
+library. **Delete Project** confirms removal of the selected additional
+project and returns to the original project. The original project remains
+available under its existing storage key and can be renamed in the library.
+
+Edits autosave to the active project and the last opened project returns after
+reloading the page. The project library stays in this browser and origin, with
+up to 24 additional projects. Additional project data, including checkpoints,
+has a shared limit of 4,194,304 UTF-16 code units subject to the browser’s
+storage quota. Stories lists the active project's scenes. **Export** downloads
+the active project. **Import** previews replacement of the active project.
+Create a new project before importing if you want to keep both.
+
+Switching projects stops playback and releases the outgoing project's temporary
+asset bundle. Reimport the bundle when you need that media again. Scene
+documents, attribution, paths and hashes remain saved. If storage refuses an
+edit, switching to another project waits until the edit can be saved. Export
+the active project before leaving the page to recover edits when storage is
+unavailable. Library writes detect a changed index from another tab and ask
+you to reload.
+
+Run `node scripts/qa-director-project-library.mjs` while Vite is running to
+exercise project creation, renaming, switching, reload and deletion in
+Chromium.
+
 ## Review imports before applying
 
 IMPORT accepts scene JSON (including older supported versions) or a

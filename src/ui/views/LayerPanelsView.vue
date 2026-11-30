@@ -8,6 +8,7 @@ import { useSceneStore } from '../stores/scenes.js';
 import { STORY_TAG_LIMIT, STORY_TAGS } from '../../scenes/storyTags.js';
 import { vClassToggle } from '../rail/classToggle.js';
 import SceneDialog from './panels/SceneDialog.vue';
+import SceneProjectLibrary from './panels/SceneProjectLibrary.vue';
 import SceneOptions from './SceneOptions.vue';
 import SceneShotList from './SceneShotList.vue';
 import CctvPanel from './panels/CctvPanel.vue';
@@ -27,7 +28,8 @@ const { toolbar, dialog } = storeToRefs(useSceneSharingStore());
 // answers the buttons through the store.
 const scenes = useSceneStore();
 const { panel: scene, currentScene } = storeToRefs(scenes);
-const off = (name) => scene.value?.disabled[name] ?? false;
+const off = (name) =>
+  scene.value?.library?.busy || (scene.value?.disabled[name] ?? false);
 // The current scene's Stories tags; a chip not yet on is off at the limit.
 const tagOn = (tag) => currentScene.value?.storyTags?.includes(tag) ?? false;
 const tagOff = (tag) =>
@@ -76,6 +78,7 @@ async function importChosen(event) {
 
   <!-- Scene Director Panel -->
   <RailPanel id="scene-panel" start-collapsed v-class-toggle="{ running: scene?.running, 'has-shots': scene?.hasShots }" :title="t('AUTHORING')" :hint="t('Create and edit scenes')" scroll>
+      <SceneProjectLibrary v-if="scene?.library" :library="scene.library" />
       <p class="scene-step-heading">{{ t('SCENE') }}</p>
       <div class="scene-controls">
         <UiSelect class="gev-field" id="scene-select" :aria-label="t('Scene')" :disabled="off('select')" @update:model-value="scenes.act('selectScene', $event)"><SceneOptions /></UiSelect>

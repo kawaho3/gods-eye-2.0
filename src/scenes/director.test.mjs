@@ -2886,3 +2886,120 @@ test('THUMBNAIL stores only a credited Esri frame on the selected scene', async 
     restore();
   }
 });
+
+test('Director projects stay independent, persist their active selection and keep the original save', async () => {
+  const { director, viewer, styleManager, dataManager, storage, restore } = makeDirector();
+  let reopened;
+  const original = storage.getItem('godsEyeView.sceneProject.v2');
+  try {
+    assert.equal(await director.createProject(' First film '), true);
+    const firstId = director.getProjectLibrary().active;
+    assert.deepEqual(director._project.scenes, []);
+    director._createScene('First scene');
+    assert.equal(director.renameProject('Travel documentary'), true);
+    assert.equal(await director.createProject('Second film'), true);
+    const secondId = director.getProjectLibrary().active;
+    director._createScene('Second scene');
+    assert.equal(await director.openProject(firstId), true);
+    assert.deepEqual(director._project.scenes.map(({ title }) => title), ['First scene']);
+    assert.equal(director.getProjectLibrary().projects[1].name, 'Travel documentary');
+    assert.equal(storage.getItem('godsEyeView.sceneProject.v2'), original);
+
+    reopened = new SceneDirector(viewer, styleManager, dataManager);
+    assert.equal(reopened.getProjectLibrary().active, firstId);
+    assert.equal(await reopened.openProject(secondId), true);
+    assert.deepEqual(reopened._project.scenes.map(({ title }) => title), ['Second scene']);
+    assert.equal(await reopened.deleteProject(), true);
+    assert.equal(reopened.getProjectLibrary().active, 'original');
+    assert.equal(reopened.getProjectLibrary().projects.length, 2);
+    assert.equal(reopened.deleteProject(), false);
+    assert.equal(storage.getItem('godsEyeView.sceneProject.v2'), original);
+  } finally {
+    await reopened?.destroy();
+    await director.destroy();
+    restore();
+  }
+});
+
+test('Director keeps the selected project and unsaved edits when browser storage refuses writes', async () => {
+  const { director, storage, restore } = makeDirector();
+  try {
+    assert.equal(await director.createProject('Film'), true);
+    const id = director.getProjectLibrary().active;
+    storage.full = true;
+    director._createScene('Unsaved edits');
+    assert.equal(await director.openProject('original'), false);
+    assert.equal(await director.deleteProject(), false);
+    assert.equal(director.getProjectLibrary().active, id);
+    assert.equal(director._project.scenes[0].title, 'Unsaved edits');
+    storage.full = false;
+    assert.equal(await director.openProject('original'), true);
+    assert.equal(await director.openProject(id), true);
+    assert.equal(director._project.scenes[0].title, 'Unsaved edits');
+  } finally {
+    await director.destroy();
+    restore();
+  }
+});
+
+test('Director prevents a stale tab or unreadable index from overwriting the project library', async () => {
+  const { director, storage, viewer, styleManager, dataManager, restore } = makeDirector();
+  let other;
+  const indexKey = 'godsEyeView.sceneProjectLibrary.v1';
+  try {
+    other = new SceneDirector(viewer, styleManager, dataManager);
+    assert.equal(await director.createProject('A film'), true);
+    const saved = storage.getItem(indexKey);
+    assert.equal(await other.createProject('Stale tab film'), false);
+    assert.equal(storage.getItem(indexKey), saved);
+    await other.destroy();
+
+    storage.setItem(indexKey, '{"version":2}');
+    other = new SceneDirector(viewer, styleManager, dataManager);
+    assert.equal(other.getProjectLibrary().available, false);
+    assert.equal(await other.createProject('Newer library'), false);
+    assert.equal(storage.getItem(indexKey), '{"version":2}');
+    assert.equal(other._project.scenes[0].id, 'scene-1');
+  } finally {
+    await other?.destroy();
+    await director.destroy();
+    restore();
+  }
+});
+
+test('project switching waits for revoked shot work and rejects a delayed import to the old project', async () => {
+  const { director, styleManager, restore } = makeDirector();
+  let releaseVisual;
+  let releaseImport;
+  styleManager.applyVisualState = () => new Promise((resolve) => {
+    releaseVisual = resolve;
+  });
+  try {
+    const original = director._project;
+    const load = director.loadShot('scene-1', 'shot-a');
+    await settle();
+    const lateImport = director.importProjectFile({
+      name: 'previous-project.json',
+      text: () => new Promise((resolve) => {
+        releaseImport = resolve;
+      }),
+    });
+    const switching = director.createProject('Next film');
+    assert.equal(director.getProjectLibrary().busy, true);
+    assert.equal(director._project, original);
+    assert.equal(await director.openProject('unknown'), false);
+    assert.equal((await director.loadShot('scene-1', 'shot-a')).started, false);
+    releaseVisual(true);
+    await load;
+    assert.equal(await switching, true);
+    releaseImport(JSON.stringify(PROJECT_FIXTURE));
+    assert.equal(await lateImport, false);
+    assert.deepEqual(director._project.scenes, []);
+    assert.equal(director.getProjectLibrary().busy, false);
+  } finally {
+    releaseVisual?.(true);
+    releaseImport?.('{}');
+    await director.destroy();
+    restore();
+  }
+});

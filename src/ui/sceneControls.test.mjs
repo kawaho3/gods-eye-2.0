@@ -1066,3 +1066,87 @@ test('after a reload, authoring picks any scene, and PLAY and NEXT work', async 
     f.restore();
   }
 });
+
+test('Authoring opens, renames and removes a local project through its visible controls', async () => {
+  const f = fixture();
+  const savedStorage = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'localStorage',
+  );
+  const storage = new Map([
+    [
+      'godsEyeView.sceneProject.v2',
+      JSON.stringify({ version: 3, scenes: f.state.scenes }),
+    ],
+  ]);
+  const section = () => document.querySelector('.scene-project-library');
+  const button = (name) =>
+    [...section().querySelectorAll('button')].find(
+      (item) => item.textContent === name,
+    );
+  const select = () => section().querySelector('select');
+  const settle = async () => {
+    for (let i = 0; i < 12; i++) await nextTick();
+  };
+  async function submit(name) {
+    const input = section().querySelector('input');
+    assertSameNode(document.activeElement, input);
+    input.value = name;
+    input.dispatchEvent(new Event('input'));
+    section().querySelector('form').dispatchEvent(new Event('submit'));
+    await settle();
+  }
+
+  let director;
+  try {
+    f.owner.destroy();
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+      },
+    });
+    director = new SceneDirector({ camera: { cancelFlight() {} } }, {}, {});
+    await settle();
+    assert.equal(select().selectedOptions[0].textContent, 'Original project');
+    assert.equal(button('DELETE PROJECT'), undefined);
+    button('NEW PROJECT').click();
+    await settle();
+    await submit('First film');
+    assert.equal(select().selectedOptions[0].textContent, 'First film');
+    assert.equal(f.elements.select.options.length, 0);
+    const film = select().value;
+
+    button('RENAME').click();
+    await settle();
+    await submit('Renamed film');
+    assert.equal(select().selectedOptions[0].textContent, 'Renamed film');
+    select().value = 'original';
+    select().dispatchEvent(new Event('change'));
+    await settle();
+    assert.equal(f.elements.select.value, 'scene-a');
+    select().value = film;
+    select().dispatchEvent(new Event('change'));
+    await settle();
+    assert.equal(f.elements.select.options.length, 0);
+
+    window.confirm = () => false;
+    button('DELETE PROJECT').click();
+    assert.equal(select().value, film);
+    window.confirm = () => true;
+    button('DELETE PROJECT').click();
+    await settle();
+    assert.equal(select().value, 'original');
+    assert.equal(select().options.length, 1);
+    assertSameNode(document.activeElement, select());
+  } finally {
+    await director?.destroy();
+    if (savedStorage) {
+      Object.defineProperty(globalThis, 'localStorage', savedStorage);
+    } else {
+      delete globalThis.localStorage;
+    }
+    f.restore();
+  }
+});

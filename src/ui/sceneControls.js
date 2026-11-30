@@ -60,6 +60,10 @@ export class SceneControls {
       next: () => this.run('next'),
       export: () => this.run('export'),
       download: () => this.run('download'),
+      openProject: (id) => this.run('openProject', id),
+      createProject: (name) => this.run('createProject', name),
+      renameProject: (name) => this.run('renameProject', name),
+      deleteProject: () => this.run('deleteProject'),
       start: () => this.run('start', this.read().selectedSceneId),
       stop: () => this.run('stop', msg('Stopped')),
       importFile: (file) =>
@@ -139,6 +143,8 @@ export class SceneControls {
       this.setButtons(state.running);
     if (initial || type === 'progress-changed')
       this.setProgress(state.progress);
+    if (initial || type === 'project-library-changed')
+      this.presentPanel({ library: this.read().library });
     if (initial || type === 'status-changed') this.updateStatus(state.status);
     if (initial || type === 'runtime-changed')
       this.updateRuntime(state.runtime);
@@ -163,6 +169,7 @@ export class SceneControls {
 
   run(action, ...args) {
     if (this.destroyed) return;
+    if (this.panel.library?.busy) return;
     const generation = ++this.actionGeneration;
     const failed = () => {
       if (!this.destroyed && generation === this.actionGeneration)

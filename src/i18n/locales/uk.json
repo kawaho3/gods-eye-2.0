@@ -4644,5 +4644,21 @@
   "JTWC warning ↗": "Попередження JTWC ↗",
   "Active cyclone advisories and warnings": "Чинні зведення та попередження про циклони",
   "Select a storm on the map, or choose a storm in the list to select it and move the camera. Click empty map space to clear the selection. NOAA NHC/CPHC advisories and JTWC warnings. The NHC cone describes forecast center-track uncertainty, not storm size or the full hazard area. The JTWC 34-knot wind danger area is where 34-knot winds may reach, widened by forecast track error; it is not a cone. Forecast point labels are source lead hours, not times computed from advisory issuance. Geometry follows the surface; height is not weather altitude. Consult the official advisory or the regional warning centre.": "Виберіть шторм на карті або у списку, щоб виділити його й перемістити камеру. Клацання по порожньому місцю карти знімає виділення. Зведення NOAA NHC/CPHC та попередження JTWC. Конус NHC показує невизначеність прогнозного треку центру, а не розмір шторму чи всю небезпечну зону. Небезпечна зона вітру 34 вузли JTWC — це область, куди може дійти вітер 34 вузли, розширена на похибку прогнозу треку; це не конус. Підписи прогнозних точок — завчасність джерела в годинах, а не час, обчислений від випуску. Геометрія повторює поверхню; висота не є метеорологічною висотою. Звіряйтеся з офіційним зведенням або регіональним центром попереджень.",
-  "{name} · {classification} · Warning {number} · issued {time}": "{name} · {classification} · Попередження № {number} · випущено {time}"
+  "{name} · {classification} · Warning {number} · issued {time}": "{name} · {classification} · Попередження № {number} · випущено {time}",
+  "Original project": "Початковий проєкт",
+  "Delete project \"{project}\" and all its scenes?": "Видалити проєкт «{project}» та всі його сцени?",
+  "PROJECT": "ПРОЄКТ",
+  "The project library could not be read. Existing project data is preserved.": "Не вдалося прочитати бібліотеку проєктів. Дані наявних проєктів збережено.",
+  "Director project": "Режисерський проєкт",
+  "NEW PROJECT": "НОВИЙ ПРОЄКТ",
+  "RENAME": "ПЕРЕЙМЕНУВАТИ",
+  "DELETE PROJECT": "ВИДАЛИТИ ПРОЄКТ",
+  "Project name": "Назва проєкту",
+  "SAVE": "ЗБЕРЕГТИ",
+  "CANCEL": "СКАСУВАТИ",
+  "Project renamed": "Проєкт перейменовано",
+  "Could not update the project library. Check browser storage or reload and try again.": "Не вдалося оновити бібліотеку проєктів. Перевірте сховище браузера або перезавантажте сторінку й повторіть спробу.",
+  "Opening project": "Відкриття проєкту",
+  "Project deleted": "Проєкт видалено",
+  "Project opened": "Проєкт відкрито"
 }

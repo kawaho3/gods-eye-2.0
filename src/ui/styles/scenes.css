@@ -170,6 +170,13 @@
   font-size: 12px;
 }
 
+.scene-project-library .gev-field {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: 32px;
+  font-size: 12px;
+}
+
 html:not([lang='en']) #scene-select {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -196,7 +203,7 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
   padding: 8px 10px;
 }
 
-/* Authoring's steps: SCENE, SHOTS, PREVIEW, SAVE & SHARE. */
+/* Authoring's project, scene, shots, preview and sharing headings. */
 .scene-step-heading {
   display: flex;
   align-items: center;

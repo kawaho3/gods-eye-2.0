@@ -79,15 +79,16 @@ import {
 import { sceneSaveFailureReason } from './sceneSaveError.js';
 import { STORY_TAG_LIMIT, STORY_TAGS } from './storyTags.js';
 import { captureStoryThumb } from './storyThumb.js';
+import {
+  createSceneProjectLibrary,
+  ORIGINAL_PROJECT,
+} from './projectLibrary.js';
 
 /** Scenes GEV ships (recipes and appended packs), as opposed to a person's own. */
 const BUILT_IN_SCENE_IDS = new Set(
   [...SCENE_RECIPES, ...SCENE_APPEND_RECIPES].map(({ id }) => id),
 );
 
-/** @constant {string} localStorage key for the serialized project */
-const STORAGE_KEY = 'godsEyeView.sceneProject.v2';
-const STORAGE_CHECKPOINT_KEY = 'godsEyeView.sceneProject.checkpoint.v1';
 /**
  * Orchestrates deterministic cinematic scene playback.
  *
@@ -193,6 +194,11 @@ export class SceneDirector {
     /** @type {string} JSON string of _lastRun for download */
     this._lastRunJson = '';
 
+    this._projectLibrary = createSceneProjectLibrary(
+      () => globalThis.localStorage,
+    );
+    this._projectSwitching = false;
+    this._projectDirty = false;
     this._project = this._loadProject();
     this._selectedSceneId = this._project.scenes[0]?.id || null;
     this._selectedShotId = this._project.scenes[0]?.shots[0]?.id || null;
@@ -307,9 +313,7 @@ export class SceneDirector {
    */
   _loadProject() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createDefaultProject();
-      const project = normalizeProject(parseSceneDocument(raw));
+      const project = this._readProject(this._projectLibrary.state().active);
       const installed = new Set(project.installedBuiltInSceneIds || []);
       let migrated = false;
       for (const recipe of SCENE_RECIPES) {
@@ -342,7 +346,7 @@ export class SceneDirector {
         try {
           const payload = JSON.stringify(project);
           parseSceneDocument(payload);
-          localStorage.setItem(STORAGE_KEY, payload);
+          this._projectLibrary.save(payload);
         } catch (e) {
           // Keep the migrated in-memory project usable even if this origin
           // refuses persistence; the normal UI save path will surface errors.
@@ -360,8 +364,16 @@ export class SceneDirector {
     }
   }
 
+  _readProject(id) {
+    const raw = this._projectLibrary.documentFor(id);
+    return raw === null
+      ? createDefaultProject()
+      : normalizeProject(parseSceneDocument(raw));
+  }
+
   /** Persist the current project state to localStorage with an updated timestamp. */
   _saveProject() {
+    this._projectDirty = true;
     if (this._storageReadError) {
       this._toastStorageError(() =>
         t(
@@ -374,7 +386,8 @@ export class SceneDirector {
     try {
       const payload = JSON.stringify(this._project);
       parseSceneDocument(payload);
-      localStorage.setItem(STORAGE_KEY, payload);
+      this._projectLibrary.save(payload);
+      this._projectDirty = false;
       return true;
     } catch (e) {
       // Private browsing / block-all-cookies / quota-exceeded throws here. The
@@ -462,6 +475,7 @@ export class SceneDirector {
         selectedShotId: this._selectedShotId,
         running: this._running,
         hasRun: !!this._lastRunJson,
+        library: this.getProjectLibrary(),
       }),
       actions: {
         selectScene: (id) => this.selectShot(id),
@@ -494,6 +508,10 @@ export class SceneDirector {
         deleteShot: (sceneId, shotId) => this.deleteShot(sceneId, shotId),
         moveShot: (sceneId, shotId, index) =>
           this.moveShot(sceneId, shotId, index),
+        openProject: (id) => this.openProject(id),
+        createProject: (name) => this.createProject(name),
+        renameProject: (name) => this.renameProject(name),
+        deleteProject: () => this.deleteProject(),
       },
     });
   }
@@ -750,10 +768,7 @@ export class SceneDirector {
 
       const originalProject = deepClone(this._project);
       try {
-        localStorage.setItem(
-          STORAGE_CHECKPOINT_KEY,
-          JSON.stringify(originalProject),
-        );
+        this._projectLibrary.checkpoint(JSON.stringify(originalProject));
       } catch {
         this._toastStorageError();
         continue;
@@ -1065,10 +1080,7 @@ export class SceneDirector {
 
     if (writeCheckpoint) {
       try {
-        localStorage.setItem(
-          STORAGE_CHECKPOINT_KEY,
-          JSON.stringify(this._project),
-        );
+        this._projectLibrary.checkpoint(JSON.stringify(this._project));
       } catch {
         this._toastStorageError();
         return { appended: false, reason: 'checkpoint-failed' };
@@ -1272,6 +1284,8 @@ export class SceneDirector {
   loadShot(sceneId, shotId, options) {
     if (this._destroyed)
       return Promise.resolve({ started: false, reason: 'destroyed' });
+    if (this._projectSwitching)
+      return Promise.resolve({ started: false, reason: 'project-switching' });
     this._bumpSceneSeekGeneration();
     this._interactionTransitions = 0;
     const previousGeneration = this._loadGeneration;
@@ -1878,7 +1892,8 @@ export class SceneDirector {
 
   /** Seek to an exact position. Reopening a scene can reload its authored look. */
   seekScene(sceneId, progress, { reloadShot = false } = {}) {
-    if (this._destroyed) return Promise.resolve(false);
+    if (this._destroyed || this._projectSwitching)
+      return Promise.resolve(false);
     this.stopScene(msg('Seeking scene clock'));
     const generation = this._bumpSceneSeekGeneration();
     return this._trackWork(
@@ -2207,6 +2222,8 @@ export class SceneDirector {
   startScene(sceneId, options) {
     if (this._destroyed)
       return Promise.resolve({ started: false, reason: 'destroyed' });
+    if (this._projectSwitching)
+      return Promise.resolve({ started: false, reason: 'project-switching' });
     this._bumpSceneSeekGeneration();
     return this._trackWork(this._startScene(sceneId, options));
   }
@@ -2500,6 +2517,106 @@ export class SceneDirector {
     };
   }
 
+  getProjectLibrary() {
+    const state = this._projectLibrary.state();
+    return {
+      ...state,
+      busy: this._projectSwitching,
+      canDelete: state.active !== ORIGINAL_PROJECT,
+    };
+  }
+
+  createProject(name) {
+    return this._changeProject(
+      () => normalizeProject({ version: PROJECT_VERSION, scenes: [] }),
+      (project) =>
+        this._projectLibrary.create(
+          name.trim(),
+          stringifySceneDocument(project),
+        ),
+    );
+  }
+
+  openProject(id) {
+    if (id === this._projectLibrary.state().active) return false;
+    return this._changeProject(
+      () => this._readProject(id),
+      () => this._projectLibrary.open(id),
+    );
+  }
+
+  renameProject(name) {
+    if (this._destroyed || this._projectSwitching) return false;
+    try {
+      this._projectLibrary.rename(name.trim());
+      this._publish({ type: 'project-library-changed' });
+      this._updateStatus(() => t('Project renamed'));
+      return true;
+    } catch {
+      return this._reportProjectLibraryError();
+    }
+  }
+
+  deleteProject() {
+    if (this._projectLibrary.state().active === ORIGINAL_PROJECT) return false;
+    return this._changeProject(
+      () => this._readProject(ORIGINAL_PROJECT),
+      () => this._projectLibrary.removeActive(),
+      { deleting: true },
+    );
+  }
+
+  _reportProjectLibraryError() {
+    this._updateStatus(() =>
+      t(
+        'Could not update the project library. Check browser storage or reload and try again.',
+      ),
+    );
+    return false;
+  }
+
+  /** Swap projects only after the previous scene has stopped and storage accepts the change. */
+  async _changeProject(read, persist, { deleting = false } = {}) {
+    if (this._destroyed || this._projectSwitching) return false;
+    if (!deleting && this._projectDirty && !this._saveProject()) return false;
+    this._projectSwitching = true;
+    this._publish({ type: 'project-library-changed' });
+    try {
+      const project = read();
+      // Retire stale imports and drafts before replacing their project.
+      this._importGeneration = (this._importGeneration || 0) + 1;
+      this._sharing?.close();
+      this.stopScene(msg('Opening project'));
+      await this.whenIdle();
+      if (this._destroyed) return false;
+      if (!deleting && this._projectDirty && !this._saveProject()) return false;
+      persist(project);
+
+      this._bundleAssets.clear();
+      this._project = project;
+      this._storageReadError = null;
+      this._projectDirty = false;
+      this._selectedSceneId = project.scenes[0]?.id ?? null;
+      this._selectedShotId = project.scenes[0]?.shots[0]?.id ?? null;
+      this._loadedSceneId = null;
+      this._lastRun = null;
+      this._lastRunJson = '';
+      this._updateRuntime('');
+      this._setProgress(0);
+      this._publish({ type: 'project-imported', project });
+      this._publish({ type: 'stories-changed' });
+      this._updateStatus(() =>
+        deleting ? t('Project deleted') : t('Project opened'),
+      );
+      return true;
+    } catch {
+      return this._reportProjectLibraryError();
+    } finally {
+      this._projectSwitching = false;
+      this._publish({ type: 'project-library-changed' });
+    }
+  }
+
   /** Export the entire project as a timestamped JSON file download. */
   exportProject() {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -2536,6 +2653,7 @@ export class SceneDirector {
     file,
     { prepared, expectedProject, selection, signal } = {},
   ) {
+    if (this._projectSwitching) return false;
     const generation = (this._importGeneration =
       (this._importGeneration || 0) + 1);
     try {

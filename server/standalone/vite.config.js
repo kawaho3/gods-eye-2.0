@@ -5,6 +5,7 @@ import { createBrowserViteConfig } from '../../build/vite.js';
 import { localProviderPlugins } from '../providers/local.js';
 import { localMcpPlugin } from '../mcp/plugin.js';
 import { apiNotFoundPlugin } from './api-not-found.js';
+import { checkStandaloneDeploymentProfile } from './commercial-profile.js';
 import { conformanceReferencesPlugin } from './conformance-references.js';
 import { googleTokenUnavailablePlugin } from './google-token-unavailable.js';
 import { standaloneVoiceTools } from './voiceTools.js';
@@ -18,6 +19,10 @@ export function standaloneConfig(
   { nominatimStorageDir } = {},
 ) {
   const loaded = loadEnv(mode, root, '');
+  checkStandaloneDeploymentProfile(
+    process.env.GEV_DEPLOYMENT_PROFILE ?? loaded.GEV_DEPLOYMENT_PROFILE,
+    mode,
+  );
   for (const [key, value] of Object.entries(loaded)) {
     if (process.env[key] === undefined) process.env[key] = value;
   }

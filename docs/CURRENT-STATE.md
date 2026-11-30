@@ -1781,6 +1781,15 @@ metadata (accepted from version 6, which early Stories builds wrote) and reads
 prior project files, including version 6 drafts, with zero pitch, low camera heights, scope and detection edits preserved. See [the document contract](SCENE-DOCUMENT.md);
 see [Director](DIRECTOR.md) for camera, pack, action and sharing support.
 
+Director authoring can keep multiple projects in browser storage. The project
+library preserves the original save and restores the last open project on reload.
+Each project keeps the existing scene document and can be exported through Director.
+The separate local Creator renderer samples the saved camera track into PNG frames,
+MP4 or WebM using only bundled Natural Earth II imagery. The current standalone
+composition refuses commercial startup and builds until its asset and provider
+graph is reviewed. [Project library](DIRECTOR-SHARING.md#keep-separate-projects)
+· [Local export](CREATOR-EXPORT.md) · [Commercial provider policy](COMMERCIAL-PROVIDERS.md)
+
 Search framing and annotations request semantic map features from an explicit source. The Overpass adapter owns bounded queries, member/tag decoding and request deadlines; callers retain candidate ranking, outline caching, deferred retries and scene placement. Empty, unavailable, transient and throttled outcomes remain distinct; a data reply is refused only for its `remark`, never for text in element tags. Traffic sources return road records and installation sources return mapped records with freshness/saturation metadata, so their layers no longer decode upstream elements. ALPR already normalizes its records in the source. Traffic uses OpenFreeMap roads with optional matched TomTom congestion; ALPR uses an hourly OpenStreetMap extract. Keyless installations use military-area tiles. Detailed feature queries require operator-configured Overpass.
 
 Nepal media preloads survive repeated camera-flight updates, but Stop, event disable and replacement remove abandoned frames and revoke pending Facebook sessions. Fallback evidence-card clicks respect the shared drawing-tool pointer lease.

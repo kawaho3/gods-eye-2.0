@@ -531,6 +531,15 @@ https://www.naturalearthdata.com/about/terms-of-use/). We credit anyway: "Made w
 Earth". Registration in the in-app `dataCredits.js` attribution list ships with the resolver
 wiring (see below).
 
+### Natural Earth II raster for local camera export
+
+The Director export command renders the EPSG:4326 Natural Earth II tile pack from
+the installed CesiumJS dependency. It uses the 42 JPEG tiles at levels 0–2 under
+`Build/Cesium/Assets/Textures/NaturalEarthII` and makes no upstream imagery calls.
+Natural Earth publishes these raster data in the public domain. The output carries
+“Made with Natural Earth” on every frame. The approval covers this pack alone.
+[Cesium release and dataset evidence](docs/COMMERCIAL-PROVIDERS.md#registry)
+
 ### Natural Earth populated places (`natural_earth/populated_places.json`)
 
 Natural Earth 10m populated places (`ne_10m_populated_places_simple`, the same pinned

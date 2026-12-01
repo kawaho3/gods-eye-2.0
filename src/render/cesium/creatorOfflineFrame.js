@@ -1,3 +1,4 @@
+/** Browser entry served only by the local Creator export command. */
 window.CESIUM_BASE_URL = '/cesium/';
 
 window.startCreatorRenderer = async () => {

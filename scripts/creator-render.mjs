@@ -32,6 +32,9 @@ const require = createRequire(import.meta.url);
 const pageRoot = fileURLToPath(
   new URL('../dev/creator-render/', import.meta.url),
 );
+const frameRenderer = fileURLToPath(
+  new URL('../src/render/cesium/creatorOfflineFrame.js', import.meta.url),
+);
 const cesiumRoot = path.join(
   path.dirname(require.resolve('cesium/package.json')),
   'Build',
@@ -51,8 +54,8 @@ const mime = {
 
 function localAsset(requestPath) {
   if (requestPath === '/') return path.join(pageRoot, 'index.html');
-  if (['/render.js', '/render.css'].includes(requestPath))
-    return path.join(pageRoot, requestPath.slice(1));
+  if (requestPath === '/render.js') return frameRenderer;
+  if (requestPath === '/render.css') return path.join(pageRoot, 'render.css');
   const match =
     /^\/cesium\/(Cesium\.js|(?:Assets|Widgets|Workers|ThirdParty)\/[a-z0-9_./-]+)$/i.exec(
       requestPath,

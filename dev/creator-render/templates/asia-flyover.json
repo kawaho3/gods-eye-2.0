@@ -1,0 +1,62 @@
+{
+  "version": 7,
+  "scenes": [
+    {
+      "id": "asia-flyover",
+      "title": "India to Japan flyover",
+      "shots": [
+        {
+          "id": "india-opening",
+          "title": "India opening",
+          "durationSec": 5,
+          "holdSec": 1,
+          "move": {
+            "easing": "cubic-in-out",
+            "from": {
+              "lat": 16,
+              "lon": 69,
+              "alt": 11000000,
+              "heading": 0,
+              "pitch": -90,
+              "altitudeReference": "ellipsoid"
+            }
+          },
+          "camera": {
+            "lat": 22,
+            "lon": 79,
+            "alt": 3200000,
+            "heading": 0,
+            "pitch": -90,
+            "altitudeReference": "ellipsoid"
+          }
+        },
+        {
+          "id": "eastbound",
+          "title": "Across East Asia",
+          "durationSec": 6,
+          "holdSec": 0.5,
+          "camera": {
+            "lat": 30,
+            "lon": 111,
+            "alt": 5300000,
+            "heading": 0,
+            "pitch": -90
+          }
+        },
+        {
+          "id": "japan-arrival",
+          "title": "Japan arrival",
+          "durationSec": 6,
+          "holdSec": 2,
+          "camera": {
+            "lat": 35,
+            "lon": 138,
+            "alt": 2200000,
+            "heading": 0,
+            "pitch": -90
+          }
+        }
+      ]
+    }
+  ]
+}

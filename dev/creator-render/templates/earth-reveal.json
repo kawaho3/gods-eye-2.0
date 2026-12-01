@@ -1,0 +1,49 @@
+{
+  "version": 7,
+  "scenes": [
+    {
+      "id": "earth-reveal",
+      "title": "Earth reveal",
+      "shots": [
+        {
+          "id": "globe-reveal",
+          "title": "Globe reveal",
+          "durationSec": 6,
+          "holdSec": 1,
+          "move": {
+            "easing": "cubic-in-out",
+            "from": {
+              "lat": 8,
+              "lon": -52,
+              "alt": 28000000,
+              "heading": 0,
+              "pitch": -90,
+              "altitudeReference": "ellipsoid"
+            }
+          },
+          "camera": {
+            "lat": 21,
+            "lon": -19,
+            "alt": 16000000,
+            "heading": 12,
+            "pitch": -90,
+            "altitudeReference": "ellipsoid"
+          }
+        },
+        {
+          "id": "africa-approach",
+          "title": "North Africa approach",
+          "durationSec": 5,
+          "holdSec": 2,
+          "camera": {
+            "lat": 26,
+            "lon": 11,
+            "alt": 4100000,
+            "heading": 0,
+            "pitch": -90
+          }
+        }
+      ]
+    }
+  ]
+}

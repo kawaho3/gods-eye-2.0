@@ -2,6 +2,8 @@
 
 Render a saved Director scene to MP4, WebM, a PNG sequence, or a screenshot on your own computer. The renderer uses the existing Director camera track and the bundled Natural Earth II globe. It runs without a provider account, API key, or internet connection after dependencies are installed.
 
+Start with an editable [Earth reveal](../dev/creator-render/templates/earth-reveal.json) or [India to Japan flyover](../dev/creator-render/templates/asia-flyover.json). In Authoring, create an empty project and import the template JSON. The templates define only camera tracks and holds. You can also pass either file directly to the renderer.
+
 ## Export a scene
 
 1. In Director Mode, author and save a scene, then export its scene JSON using Share. A full project JSON also works. For a project with multiple scenes, pass `--scene` with the saved scene ID. The command lists available IDs when a choice is needed.

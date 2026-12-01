@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { parseSceneDocument } from '../director/document.js';
 import { createCreatorCameraPlan } from './creatorCameraPlan.js';
 
 function project() {
@@ -96,4 +98,26 @@ test('enforces format, selected scene, render duration and camera limits', () =>
     () => createCreatorCameraPlan({ version: 999, scenes: [] }),
     /unsupported scene project/,
   );
+});
+
+test('Creator templates are valid editable projects with finite camera samples', () => {
+  const templates = [
+    ['earth-reveal', 420, 11],
+    ['asia-flyover', 615, 138],
+  ];
+  for (const [name, frameCount, endingLongitude] of templates) {
+    const file = new URL(
+      `../../dev/creator-render/templates/${name}.json`,
+      import.meta.url,
+    );
+    const saved = parseSceneDocument(readFileSync(file, 'utf8'));
+    const plan = createCreatorCameraPlan(saved);
+    assert.equal(plan.frameCount, frameCount);
+    const current = plan.cameraAtFrame(frameCount - 1);
+    assert.equal(current.lon, endingLongitude);
+    for (let frame = 0; frame < frameCount; frame += 1) {
+      const { lat, lon, alt } = plan.cameraAtFrame(frame);
+      assert.ok(Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && alt > 0);
+    }
+  }
 });

@@ -29,8 +29,22 @@ unavailable. Library writes detect a changed index from another tab and ask
 you to reload.
 
 Run `node scripts/qa-director-project-library.mjs` while Vite is running to
-exercise project creation, renaming, switching, reload and deletion in
+exercise project creation, undo and redo, renaming, switching, reload and deletion in
 Chromium.
+
+## Undo and redo authoring changes
+
+Use **Undo** and **Redo** in Authoring for saved scene and shot changes, including
+camera capture, shot ordering, Stories details and **Edit Details**. The
+selection is restored with each change. Playback and navigation create no steps.
+Undo and redo require an idle Director and are saved before the editor changes.
+If storage refuses the write, the project and history stay available for retry.
+
+History is local to the active project and is cleared on switch, import or
+reload. A new edit clears redo history. Each stack holds up to 16 steps and
+8,388,608 UTF-16 code units of scene documents. Steps may reference bytes from
+the active imported bundle within its existing 32 MiB limit so a removed
+data pack can be restored during this session.
 
 ## Review imports before applying
 

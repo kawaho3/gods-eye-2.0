@@ -4342,5 +4342,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "無法更新項目庫。請檢查瀏覽器存儲，或重新加載頁面後再試。",
   "Opening project": "正在打開項目",
   "Project deleted": "項目已刪除",
-  "Project opened": "項目已打開"
+  "Project opened": "項目已打開",
+  "Undo": "撤銷",
+  "Redo": "重做"
 }

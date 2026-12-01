@@ -1118,6 +1118,23 @@ test('Authoring opens, renames and removes a local project through its visible c
     assert.equal(f.elements.select.options.length, 0);
     const film = select().value;
 
+    const undo = document.getElementById('scene-undo-btn');
+    const redo = document.getElementById('scene-redo-btn');
+    assert.equal(undo.disabled, true);
+    assert.equal(redo.disabled, true);
+    f.elements.new.click();
+    await settle();
+    assert.equal(f.elements.select.options.length, 1);
+    undo.click();
+    await settle();
+    assert.equal(f.elements.select.options.length, 0);
+    assert.equal(redo.disabled, false);
+    redo.click();
+    await settle();
+    assert.equal(f.elements.select.options.length, 1);
+    undo.click();
+    await settle();
+
     button('RENAME').click();
     await settle();
     await submit('Renamed film');
@@ -1130,6 +1147,11 @@ test('Authoring opens, renames and removes a local project through its visible c
     select().dispatchEvent(new Event('change'));
     await settle();
     assert.equal(f.elements.select.options.length, 0);
+    assert.equal(
+      redo.disabled,
+      true,
+      'history cleared when switching projects',
+    );
 
     window.confirm = () => false;
     button('DELETE PROJECT').click();

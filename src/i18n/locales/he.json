@@ -4554,5 +4554,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "לא ניתן לעדכן את ספריית הפרויקטים. כדאי לבדוק את האחסון בדפדפן או לרענן את הדף ולנסות שוב.",
   "Opening project": "הפרויקט נפתח כעת",
   "Project deleted": "הפרויקט נמחק",
-  "Project opened": "הפרויקט נפתח"
+  "Project opened": "הפרויקט נפתח",
+  "Undo": "ביטול פעולה",
+  "Redo": "ביצוע מחדש"
 }

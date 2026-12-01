@@ -79,6 +79,10 @@ async function importChosen(event) {
   <!-- Scene Director Panel -->
   <RailPanel id="scene-panel" start-collapsed v-class-toggle="{ running: scene?.running, 'has-shots': scene?.hasShots }" :title="t('AUTHORING')" :hint="t('Create and edit scenes')" scroll>
       <SceneProjectLibrary v-if="scene?.library" :library="scene.library" />
+      <div v-if="scene?.history" class="scene-controls">
+        <UiButton id="scene-undo-btn" variant="action" class="scene-btn" type="button" :disabled="scene.running || scene.library?.busy || !scene.history.undo" @click="scenes.act('undo')">{{ t('Undo') }}</UiButton>
+        <UiButton id="scene-redo-btn" variant="action" class="scene-btn" type="button" :disabled="scene.running || scene.library?.busy || !scene.history.redo" @click="scenes.act('redo')">{{ t('Redo') }}</UiButton>
+      </div>
       <p class="scene-step-heading">{{ t('SCENE') }}</p>
       <div class="scene-controls">
         <UiSelect class="gev-field" id="scene-select" :aria-label="t('Scene')" :disabled="off('select')" @update:model-value="scenes.act('selectScene', $event)"><SceneOptions /></UiSelect>

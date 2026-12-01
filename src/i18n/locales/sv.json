@@ -4448,5 +4448,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "Det gick inte att uppdatera projektbiblioteket. Kontrollera webbläsarens lagring eller ladda om sidan och försök igen.",
   "Opening project": "Öppnar projekt",
   "Project deleted": "Projektet har tagits bort",
-  "Project opened": "Projektet har öppnats"
+  "Project opened": "Projektet har öppnats",
+  "Undo": "Ångra",
+  "Redo": "Gör om"
 }

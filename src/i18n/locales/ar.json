@@ -4872,5 +4872,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "تعذر تحديث مكتبة المشاريع. تحقق من تخزين المتصفح أو أعد تحميل الصفحة ثم حاول مرة أخرى.",
   "Opening project": "جارٍ فتح المشروع",
   "Project deleted": "تم حذف المشروع",
-  "Project opened": "تم فتح المشروع"
+  "Project opened": "تم فتح المشروع",
+  "Undo": "تراجع",
+  "Redo": "إعادة"
 }

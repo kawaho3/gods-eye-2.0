@@ -4660,5 +4660,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "Не вдалося оновити бібліотеку проєктів. Перевірте сховище браузера або перезавантажте сторінку й повторіть спробу.",
   "Opening project": "Відкриття проєкту",
   "Project deleted": "Проєкт видалено",
-  "Project opened": "Проєкт відкрито"
+  "Project opened": "Проєкт відкрито",
+  "Undo": "Скасувати",
+  "Redo": "Повторити"
 }

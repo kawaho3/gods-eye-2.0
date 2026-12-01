@@ -115,6 +115,23 @@ try {
   );
   await nameProject('NEW PROJECT', 'Travel film');
   const id = await page.$eval(selector, (element) => element.value);
+  page.once('dialog', (dialog) => void dialog.accept('Travel scene'));
+  await page.click('#scene-new-btn');
+  await page.waitForFunction(
+    () => document.querySelector('#scene-select').options.length === 1,
+  );
+  await page.click('#scene-undo-btn');
+  await page.waitForFunction(
+    () => document.querySelector('#scene-select').options.length === 0,
+  );
+  await page.click('#scene-redo-btn');
+  await page.waitForFunction(
+    () => document.querySelector('#scene-select').options.length === 1,
+  );
+  await page.click('#scene-undo-btn');
+  await page.waitForFunction(
+    () => document.querySelector('#scene-select').options.length === 0,
+  );
   await nameProject('RENAME', 'Coastal route');
   await selectProject('original', 1);
   await selectProject(id, 0);
@@ -143,7 +160,7 @@ try {
     'original-scene',
   );
   console.log(
-    'Passed project creation, rename, switching, reload and confirmed deletion',
+    'Passed project creation, undo/redo, rename, switching, reload and confirmed deletion',
   );
 } finally {
   await browser.close();

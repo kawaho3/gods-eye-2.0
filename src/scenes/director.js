@@ -88,6 +88,8 @@ import {
 const BUILT_IN_SCENE_IDS = new Set(
   [...SCENE_RECIPES, ...SCENE_APPEND_RECIPES].map(({ id }) => id),
 );
+const EDIT_HISTORY_LIMIT = 16;
+const EDIT_HISTORY_SIZE = 8 * 1024 * 1024;
 
 /**
  * Orchestrates deterministic cinematic scene playback.
@@ -224,6 +226,7 @@ export class SceneDirector {
       ...this.getPlaybackStatus(),
       ...this._presentation,
       hasRun: !!this._lastRunJson,
+      history: this._historyState(),
     }));
     if (!this._storageReadError) {
       this._bootstrapLegacyShotPacks();
@@ -248,6 +251,7 @@ export class SceneDirector {
     // first scene and shot.
     this._selectedSceneId = this._project.scenes[0]?.id || null;
     this._selectedShotId = this._project.scenes[0]?.shots[0]?.id || null;
+    this._editHistory = { undo: [], redo: [] };
     this._initUI();
     // A status the director wrote itself follows the language; one it was
     // handed (an error message) stays as it is.
@@ -287,6 +291,7 @@ export class SceneDirector {
     this._cameraMotion?.destroy();
     this._sharing?.destroy();
     this._bundleAssets?.clear();
+    this._clearEditHistory();
     this._interactions?.destroy();
     this._dataPacks?.destroy();
     this._controls?.destroy();
@@ -371,9 +376,17 @@ export class SceneDirector {
       : normalizeProject(parseSceneDocument(raw));
   }
 
-  /** Persist the current project state to localStorage with an updated timestamp. */
-  _saveProject() {
+  /** Save the current edit while preserving the editor's established failure behavior. */
+  _saveProject(before) {
     this._projectDirty = true;
+    if (!this._persistProject(this._project)) return false;
+    this._projectDirty = false;
+    this._recordEdit(before);
+    return true;
+  }
+
+  /** Validate and save the supplied project before publishing it to the editor. */
+  _persistProject(project) {
     if (this._storageReadError) {
       this._toastStorageError(() =>
         t(
@@ -382,12 +395,11 @@ export class SceneDirector {
       );
       return false;
     }
-    this._project.updatedAt = new Date().toISOString();
+    project.updatedAt = new Date().toISOString();
     try {
-      const payload = JSON.stringify(this._project);
+      const payload = JSON.stringify(project);
       parseSceneDocument(payload);
       this._projectLibrary.save(payload);
-      this._projectDirty = false;
       return true;
     } catch (e) {
       // Private browsing / block-all-cookies / quota-exceeded throws here. The
@@ -412,6 +424,71 @@ export class SceneDirector {
       );
       return false;
     }
+  }
+
+  _historySnapshot() {
+    const { updatedAt, ...project } = this._project;
+    return {
+      document: JSON.stringify(project),
+      selection: this.selection(),
+      assets: this._bundleAssets.snapshot(),
+    };
+  }
+
+  _recordEdit(before) {
+    if (!before) return;
+    const { updatedAt, ...project } = this._project;
+    const document = JSON.stringify(project);
+    if (before.document !== document) {
+      this._editHistory.redo.length = 0;
+      this._pushHistory(this._editHistory.undo, before);
+    }
+  }
+
+  _pushHistory(stack, entry) {
+    stack.push(entry);
+    let size = stack.reduce((total, item) => total + item.document.length, 0);
+    while (stack.length > EDIT_HISTORY_LIMIT || size > EDIT_HISTORY_SIZE) {
+      size -= stack.shift().document.length;
+    }
+  }
+
+  _clearEditHistory() {
+    this._editHistory.undo.length = 0;
+    this._editHistory.redo.length = 0;
+  }
+
+  _historyState() {
+    return {
+      undo: !this._projectDirty && Boolean(this._editHistory?.undo.length),
+      redo: !this._projectDirty && Boolean(this._editHistory?.redo.length),
+    };
+  }
+
+  _restoreEdit(from, to) {
+    if (this._destroyed || this._projectSwitching || this.busy) return false;
+    if (!this._historyState()[from]) return false;
+    const entry = this._editHistory[from].at(-1);
+    const current = this._historySnapshot();
+    const project = JSON.parse(entry.document);
+    if (!this._persistProject(project)) return false;
+
+    this._editHistory[from].pop();
+    this._pushHistory(this._editHistory[to], current);
+    this._importGeneration = (this._importGeneration || 0) + 1;
+    this._sharing?.close();
+    this.stopScene();
+    this._bundleAssets.replace(entry.assets);
+    this._project = project;
+    this._loadedSceneId = null;
+    this._selectedSceneId = entry.selection.sceneId;
+    this._selectedShotId = entry.selection.shotId;
+    this._renderSceneSelect();
+    this._renderShotList();
+    this._setProgress(0);
+    this._updateStatus(() => t('Ready'));
+    this._publish({ type: 'stories-changed' });
+    return true;
   }
 
   /**
@@ -486,8 +563,11 @@ export class SceneDirector {
         renameShot: (sceneId, shotId, title) => {
           const { scene, shot } = this._getShot(sceneId, shotId);
           if (!shot) return;
-          shot.title = title.trim() || shot.title;
-          this._saveProject();
+          const next = title.trim();
+          if (!next || next === shot.title) return;
+          const before = this._historySnapshot();
+          shot.title = next;
+          this._saveProject(before);
           this._shotOutcome('shot-renamed', scene, shot);
         },
         create: (name) => this._createScene(name),
@@ -512,6 +592,8 @@ export class SceneDirector {
         createProject: (name) => this.createProject(name),
         renameProject: (name) => this.renameProject(name),
         deleteProject: () => this.deleteProject(),
+        undo: () => this._restoreEdit('undo', 'redo'),
+        redo: () => this._restoreEdit('redo', 'undo'),
       },
     });
   }
@@ -577,10 +659,11 @@ export class SceneDirector {
       shots: [],
     };
 
+    const before = this._historySnapshot();
     this._project.scenes.push(scene);
     this._selectedSceneId = scene.id;
     this._selectedShotId = null;
-    this._saveProject();
+    this._saveProject(before);
     this._publish({ type: 'scene-created', scene });
   }
 
@@ -589,6 +672,7 @@ export class SceneDirector {
     const scene = this._getSelectedScene();
     if (!scene) return;
 
+    const before = this._historySnapshot();
     this._project.scenes = this._project.scenes.filter(
       (item) => item.id !== scene.id,
     );
@@ -599,7 +683,7 @@ export class SceneDirector {
 
     this._selectedSceneId = this._project.scenes[0]?.id || null;
     this._selectedShotId = this._project.scenes[0]?.shots[0]?.id || null;
-    this._saveProject();
+    this._saveProject(before);
     this._publish({ type: 'scene-deleted', scene });
     if (scene.stories) this._publish({ type: 'stories-changed' });
   }
@@ -644,10 +728,11 @@ export class SceneDirector {
       !next.every((tag) => STORY_TAGS.includes(tag))
     )
       return false;
+    const before = this._historySnapshot();
     const previous = scene.storyTags;
     if (next.length) scene.storyTags = next;
     else delete scene.storyTags;
-    if (!this._saveProject()) {
+    if (!this._saveProject(before)) {
       if (previous === undefined) delete scene.storyTags;
       else scene.storyTags = previous;
       return false;
@@ -714,9 +799,10 @@ export class SceneDirector {
   setSceneStoryThumb(sceneId, thumb) {
     const scene = this._project.scenes.find(({ id }) => id === sceneId);
     if (!scene) return false;
+    const before = this._historySnapshot();
     const previous = scene.storyThumb;
     scene.storyThumb = thumb;
-    if (!this._saveProject()) {
+    if (!this._saveProject(before)) {
       // An invalid or oversized image is not kept; the save error is shown.
       if (previous === undefined) delete scene.storyThumb;
       else scene.storyThumb = previous;
@@ -1087,6 +1173,8 @@ export class SceneDirector {
       }
     }
 
+    // Startup recipe maintenance runs before a history owner exists.
+    const before = this._editHistory && this._historySnapshot();
     scene.shots = nextShots;
     scene.releaseLayerIds = nextReleaseLayerIds;
     const nextMarker = {
@@ -1102,7 +1190,7 @@ export class SceneDirector {
     }
     this._selectedSceneId = scene.id;
     this._selectedShotId = appendedShots[0]?.id || this._selectedShotId;
-    const saved = this._saveProject();
+    const saved = this._saveProject(before);
     if (render) {
       this._renderSceneSelect();
       this._renderShotList();
@@ -1167,9 +1255,10 @@ export class SceneDirector {
       scene.shots.length,
     );
 
+    const before = this._historySnapshot();
     scene.shots.push(shot);
     this._selectedShotId = shot.id;
-    const saved = this._saveProject();
+    const saved = this._saveProject(before);
     this._shotOutcome('shot-captured', scene, shot);
     if (scene.stories) this._publish({ type: 'stories-changed' });
     if (saved) {
@@ -1199,13 +1288,14 @@ export class SceneDirector {
     const camera = this.styleManager.getCameraState();
     if (!camera) return;
 
+    const before = this._historySnapshot();
     shot.camera = shot.move
       ? { ...camera, altitudeReference: 'ellipsoid' }
       : camera;
     shot.visual = this.styleManager.getVisualState();
     shot.layers = this._captureLayerStates();
 
-    const saved = this._saveProject();
+    const saved = this._saveProject(before);
     this._shotOutcome('shot-updated', scene, shot);
     if (scene.stories && scene.shots[0] === shot)
       this._publish({ type: 'stories-changed' });
@@ -1228,13 +1318,14 @@ export class SceneDirector {
     const { scene, shot } = this._getShot(sceneId, shotId);
     if (!scene || !shot) return;
 
+    const before = this._historySnapshot();
     const index = scene.shots.indexOf(shot);
     scene.shots = scene.shots.filter((item) => item.id !== shot.id);
     this._selectedShotId = scene.shots[0]?.id || null;
     const inStories = !!scene.stories;
     // A scene without shots has nothing to show in Stories.
     if (!scene.shots.length) delete scene.stories;
-    this._saveProject();
+    this._saveProject(before);
     this._shotOutcome('shot-deleted', scene, shot, index);
     if (inStories) this._publish({ type: 'stories-changed' });
   }
@@ -1257,8 +1348,9 @@ export class SceneDirector {
     if (from === to) return false;
     const shots = scene.shots.filter((item) => item !== shot);
     shots.splice(to, 0, shot);
+    const before = this._historySnapshot();
     scene.shots = shots;
-    this._saveProject();
+    this._saveProject(before);
     this._shotOutcome('shot-moved', scene, shot, to);
     if (scene.stories) this._publish({ type: 'stories-changed' });
     return true;
@@ -2096,10 +2188,11 @@ export class SceneDirector {
   setSceneInStories(sceneId, on) {
     const scene = this._project.scenes.find(({ id }) => id === sceneId);
     if (!scene || (on && !scene.shots.length)) return false;
+    const before = this._historySnapshot();
     const previous = scene.stories;
     if (on) scene.stories = true;
     else delete scene.stories;
-    if (!this._saveProject()) {
+    if (!this._saveProject(before)) {
       if (previous === undefined) delete scene.stories;
       else scene.stories = previous;
       return false;
@@ -2593,6 +2686,7 @@ export class SceneDirector {
       persist(project);
 
       this._bundleAssets.clear();
+      this._clearEditHistory();
       this._project = project;
       this._storageReadError = null;
       this._projectDirty = false;
@@ -2651,7 +2745,13 @@ export class SceneDirector {
    */
   async importProjectFile(
     file,
-    { prepared, expectedProject, selection, signal } = {},
+    {
+      prepared,
+      expectedProject,
+      selection,
+      signal,
+      authoringEdit = false,
+    } = {},
   ) {
     if (this._projectSwitching) return false;
     const generation = (this._importGeneration =
@@ -2680,6 +2780,8 @@ export class SceneDirector {
           expectedProject !== JSON.stringify(this._project, null, 2))
       )
         return false;
+      const before = authoringEdit ? this._historySnapshot() : null;
+      if (authoringEdit && !this._persistProject(project)) return false;
       this._project = project;
       const retainedPaths = new Set(
         project.scenes.flatMap((scene) =>
@@ -2690,7 +2792,9 @@ export class SceneDirector {
       );
       this._bundleAssets?.replace(
         new Map(
-          [...(input.assets || [])].filter(([path]) => retainedPaths.has(path)),
+          [...(before?.assets ?? input.assets ?? [])].filter(([path]) =>
+            retainedPaths.has(path),
+          ),
         ),
       );
       this._storageReadError = null;
@@ -2708,7 +2812,13 @@ export class SceneDirector {
         selected?.shots[0]?.id ||
         null;
       this._loadedSceneId = null;
-      const saved = this._saveProject();
+      if (authoringEdit) {
+        this._projectDirty = false;
+        this._recordEdit(before);
+      } else {
+        this._clearEditHistory();
+      }
+      const saved = authoringEdit || this._saveProject();
       this._publish({ type: 'project-imported', project });
       this._publish({ type: 'stories-changed' });
       if (saved)

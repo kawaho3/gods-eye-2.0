@@ -321,7 +321,8 @@ export function createSceneSharing(director) {
               text: async () => stringifySceneDocument(project),
             },
             {
-              prepared: { project, assets: director._bundleAssets.snapshot() },
+              prepared: { project },
+              authoringEdit: true,
               expectedProject: expected,
               signal: owner.signal,
               selection: { sceneId: scene.id, shotId: shot.id },

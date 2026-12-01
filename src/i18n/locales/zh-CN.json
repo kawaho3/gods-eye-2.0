@@ -4342,5 +4342,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "无法更新项目库。请检查浏览器存储，或重新加载页面后再试。",
   "Opening project": "正在打开项目",
   "Project deleted": "项目已删除",
-  "Project opened": "项目已打开"
+  "Project opened": "项目已打开",
+  "Undo": "撤销",
+  "Redo": "重做"
 }

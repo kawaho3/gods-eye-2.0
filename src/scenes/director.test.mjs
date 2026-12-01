@@ -3003,3 +3003,109 @@ test('project switching waits for revoked shot work and rejects a delayed import
     restore();
   }
 });
+
+test('undo and redo restore authored shots, selection and the persisted project', async () => {
+  const { director, storage, restore } = makeDirector();
+  try {
+    director.captureShot();
+    const captured = director.selection().shotId;
+    assert.equal(director.moveShot('scene-1', captured, 0), true);
+    assert.equal(director._restoreEdit('undo', 'redo'), true);
+    assert.equal(director._project.scenes[0].shots.at(-1).id, captured);
+    assert.equal(director._restoreEdit('undo', 'redo'), true);
+    assert.equal(director._project.scenes[0].shots.length, 2);
+    assert.equal(director.selection().shotId, 'shot-a');
+    assert.equal(director._restoreEdit('redo', 'undo'), true);
+    assert.equal(director.selection().shotId, captured);
+    assert.equal(director._restoreEdit('redo', 'undo'), true);
+    const saved = JSON.parse(storage.getItem('godsEyeView.sceneProject.v2'));
+    assert.equal(saved.scenes[0].shots[0].id, captured);
+    assert.deepEqual(director._historyState(), { undo: true, redo: false });
+  } finally {
+    await director.destroy();
+    restore();
+  }
+});
+
+test('failed undo and redo preserve the current project and can be retried', async () => {
+  const { director, storage, restore } = makeDirector();
+  try {
+    director._createScene('Coastal tour');
+    const original = director._project;
+    const saved = storage.getItem('godsEyeView.sceneProject.v2');
+    storage.full = true;
+    assert.equal(director._restoreEdit('undo', 'redo'), false);
+    assert.equal(director._project, original);
+    assert.equal(storage.getItem('godsEyeView.sceneProject.v2'), saved);
+    assert.deepEqual(director._historyState(), { undo: true, redo: false });
+
+    storage.full = false;
+    assert.equal(director._restoreEdit('undo', 'redo'), true);
+    assert.equal(director.listScenes().some(({ title }) => title === 'Coastal tour'), false);
+    storage.full = true;
+    const undoProject = director._project;
+    assert.equal(director._restoreEdit('redo', 'undo'), false);
+    assert.equal(director._project, undoProject);
+    assert.deepEqual(director._historyState(), { undo: false, redo: true });
+    storage.full = false;
+    assert.equal(director._restoreEdit('redo', 'undo'), true);
+    assert.equal(director.listScenes().some(({ title }) => title === 'Coastal tour'), true);
+  } finally {
+    await director.destroy();
+    restore();
+  }
+});
+
+test('history ignores playback-only state, expires after switches and imports and drops redo after a new edit', async () => {
+  const { director, restore } = makeDirector();
+  try {
+    await director.loadShot('scene-1', 'shot-a', { flyDuration: 0 });
+    await director.seekScene('scene-1', 0.5);
+    director.selectShot('scene-1', 'shot-b');
+    assert.deepEqual(director._historyState(), { undo: false, redo: false });
+
+    for (let index = 0; index < 20; index++) director._createScene(`Scene ${index}`);
+    assert.equal(director._editHistory.undo.length, 16);
+    assert.equal(director._restoreEdit('undo', 'redo'), true);
+    director._createScene('Alternative');
+    assert.equal(director._restoreEdit('redo', 'undo'), false);
+    assert.equal(await director.createProject('Separate film'), true);
+    assert.deepEqual(director._historyState(), { undo: false, redo: false });
+    director._createScene('New scene');
+    const project = JSON.stringify(PROJECT_FIXTURE);
+    await director.importProjectFile({ name: 'replacement.json', text: async () => project });
+    assert.deepEqual(director._historyState(), { undo: false, redo: false });
+    assert.equal(await director.openProject('original'), true);
+    assert.deepEqual(director._historyState(), { undo: false, redo: false });
+  } finally {
+    await director.destroy();
+    restore();
+  }
+});
+
+test('applying shot details is undoable and failed persistence leaves the applied details untouched', async () => {
+  const { director, storage, restore } = makeDirector();
+  try {
+    const project = JSON.parse(JSON.stringify(director._project));
+    project.scenes[0].shots[0].durationSec = 8;
+    const options = {
+      prepared: { project },
+      authoringEdit: true,
+      expectedProject: JSON.stringify(director._project, null, 2),
+    };
+    storage.full = true;
+    assert.equal(await director.importProjectFile({ name: 'scene details' }, options), false);
+    assert.notEqual(director._project.scenes[0].shots[0].durationSec, 8);
+    assert.deepEqual(director._historyState(), { undo: false, redo: false });
+    storage.full = false;
+    assert.equal(await director.importProjectFile({ name: 'scene details' }, options), true);
+    assert.equal(director._project.scenes[0].shots[0].durationSec, 8);
+    assert.equal(director._restoreEdit('undo', 'redo'), true);
+    assert.notEqual(director._project.scenes[0].shots[0].durationSec, 8);
+    assert.equal(director._restoreEdit('redo', 'undo'), true);
+    assert.equal(director._project.scenes[0].shots[0].durationSec, 8);
+  } finally {
+    await director.destroy();
+    restore();
+  }
+});

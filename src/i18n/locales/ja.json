@@ -4342,5 +4342,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "プロジェクトライブラリを更新できませんでした。ブラウザーのストレージを確認するか、ページを再読み込みしてやり直してください。",
   "Opening project": "プロジェクトを開いています",
   "Project deleted": "プロジェクトを削除しました",
-  "Project opened": "プロジェクトを開きました"
+  "Project opened": "プロジェクトを開きました",
+  "Undo": "元に戻す",
+  "Redo": "やり直す"
 }

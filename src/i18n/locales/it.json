@@ -4554,5 +4554,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "Impossibile aggiornare la libreria dei progetti. Controlla lo spazio di archiviazione del browser oppure ricarica la pagina e riprova.",
   "Opening project": "Apertura del progetto",
   "Project deleted": "Progetto eliminato",
-  "Project opened": "Progetto aperto"
+  "Project opened": "Progetto aperto",
+  "Undo": "Annulla",
+  "Redo": "Ripristina"
 }

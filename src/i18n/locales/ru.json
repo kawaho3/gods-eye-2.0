@@ -4660,5 +4660,7 @@
   "Could not update the project library. Check browser storage or reload and try again.": "Не удалось обновить библиотеку проектов. Проверьте хранилище браузера или перезагрузите страницу и повторите попытку.",
   "Opening project": "Открытие проекта",
   "Project deleted": "Проект удалён",
-  "Project opened": "Проект открыт"
+  "Project opened": "Проект открыт",
+  "Undo": "Отменить",
+  "Redo": "Повторить"
 }

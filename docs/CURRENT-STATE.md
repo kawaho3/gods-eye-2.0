@@ -1784,6 +1784,8 @@ see [Director](DIRECTOR.md) for camera, pack, action and sharing support.
 Director authoring can keep multiple projects in browser storage. The project
 library preserves the original save and restores the last open project on reload.
 Each project keeps the existing scene document and can be exported through Director.
+Authoring can undo and redo saved scene and shot edits in the active project.
+The history clears when the project is switched, imported or reloaded.
 The separate local Creator renderer samples the saved camera track into PNG frames,
 MP4 or WebM using only bundled Natural Earth II imagery. The current standalone
 composition refuses commercial startup and builds until its asset and provider

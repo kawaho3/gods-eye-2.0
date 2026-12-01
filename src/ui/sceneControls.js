@@ -64,6 +64,8 @@ export class SceneControls {
       createProject: (name) => this.run('createProject', name),
       renameProject: (name) => this.run('renameProject', name),
       deleteProject: () => this.run('deleteProject'),
+      undo: () => this.run('undo'),
+      redo: () => this.run('redo'),
       start: () => this.run('start', this.read().selectedSceneId),
       stop: () => this.run('stop', msg('Stopped')),
       importFile: (file) =>
@@ -145,6 +147,13 @@ export class SceneControls {
       this.setProgress(state.progress);
     if (initial || type === 'project-library-changed')
       this.presentPanel({ library: this.read().library });
+    if (
+      state?.history &&
+      (state.history.undo !== this.panel.history?.undo ||
+        state.history.redo !== this.panel.history?.redo)
+    ) {
+      this.presentPanel({ history: state.history });
+    }
     if (initial || type === 'status-changed') this.updateStatus(state.status);
     if (initial || type === 'runtime-changed')
       this.updateRuntime(state.runtime);

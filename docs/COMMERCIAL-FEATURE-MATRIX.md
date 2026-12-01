@@ -145,6 +145,8 @@ The draft IDs remain stable even where published issue numbers differ. The comme
 
 This baseline is the reference for avoiding duplicates. Record each subsequent feature with its touched path, working user workflow, acceptance commands and any remaining release blockers. Keep owner and issue assignments aligned with the current tracker.
 
+The Creator foundation passed the community production build, formatting, package boundaries, both renderer boundaries and all 13 translation catalogs. `npm test` finished with 15,994 regular passes, five skips and all 15 allocation checks passing. Chromium passed the Creator export and Director authoring scenarios. Live terrain requests still return a cloud proxy denial, so live tracking is outside this verification.
+
 | Capability | Implementation and verification | Remaining release work |
 | --- | --- | --- |
 | Director project library | **Tested.** Authoring can create, rename, open and delete browser-local projects while preserving the original save. Director and mounted UI checks passed 117 tests. `node scripts/qa-director-project-library.mjs` passed the Chromium flow including reload and deletion confirmation. | Persistent bundle assets, backup, cross-device sync and SQLite mission workspaces remain separate work. [Workflow](DIRECTOR-SHARING.md#keep-separate-projects) |
